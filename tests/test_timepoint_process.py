@@ -11,6 +11,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 TP = ROOT / "community" / "timepoint-dmr" / "0.1"
 DEV = ROOT / "community" / "lrsomatic-dev" / "0.1"
+V120 = ROOT / "community" / "lrsomatic" / "1.2.0"
 FORK = Path(os.environ.get("LRSOMATIC_FORK", "/net/bmc-lab3/data/bcc/yannvrb/GBM_TeamLab/Cirro_LRsomatic/lrsomatic-fork"))
 PARAM_PREFIX = "$.dataset.params."
 ZERO_SHA = "0" * 40
@@ -49,8 +50,9 @@ def config_code(folder):
 def test_definition():
     d = load("process-definition.json")
     assert d["id"] == "process-intgenomicslab-timepoint-dmr-dev-test"
-    assert d["parentProcessIds"] == ["process-intgenomicslab-lrsomatic-dev-test"]
-    assert d["parentProcessIds"][0] == load("process-definition.json", DEV)["id"]
+    assert d["parentProcessIds"] == ["process-intgenomicslab-lrsomatic-dev-test", "process-intgenomicslab-lrsomatic-1-2-0"]
+    assert d["parentProcessIds"] == [load("process-definition.json", f)["id"] for f in (DEV, V120)]
+    assert d["code"]["version"] == "432dfa84af388b528f4d37a50c9ced0f9ec7fcbf"  # adding a parent does not move the pin
     assert d["code"]["uri"] == "yannvrb/lrsomatic"
     assert d["code"]["repository"] == "GITHUBPUBLIC"
     assert d["code"]["script"] == "timepoint_dmr.nf"
@@ -136,3 +138,4 @@ def test_source_run_requirements_name_both_options():
     readme = (TP / "README.md").read_text()
     for text in (form, readme):
         assert "Phased methylation pileup" in text and "Skip DMR" in text
+        assert "1.2.0" in text  # both parent processes are named

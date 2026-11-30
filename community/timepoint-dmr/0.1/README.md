@@ -2,7 +2,8 @@
 
 Differentially methylated regions (DMRs) of each tumor against a baseline tumor of the same patient, for example
 S4 vs S1 and S6 vs S1. Process id `process-intgenomicslab-timepoint-dmr-dev-test`, a child of
-`process-intgenomicslab-lrsomatic-dev-test` (`community/lrsomatic-dev/0.1`).
+`process-intgenomicslab-lrsomatic-dev-test` (`community/lrsomatic-dev/0.1`) and of
+`process-intgenomicslab-lrsomatic-1-2-0` (`community/lrsomatic/1.2.0`).
 
 Status: **TEST process, registered in BTC-GBM-Development.** The pinned fork commit `432dfa8` has run one comparison on
 Cirro (S6 vs S1, run d1e6e3b2, 2026-11-30). Design: `docs/superpowers/specs/2026-11-25-timepoint-dmr-design.md`; plan:
@@ -10,7 +11,7 @@ Cirro (S6 vs S1, run d1e6e3b2, 2026-11-30). Design: `docs/superpowers/specs/2026
 
 ## How it works
 
-1. You select the finished lrsomatic-dev result datasets (one or several) and type the **baseline sample**, the full
+1. You select the finished lrsomatic-dev or 1.2.0 result datasets (one or several) and type the **baseline sample**, the full
    sample name of the earliest timepoint (for example `P4_tumor_full`).
 2. `preprocess.py` keeps each sample's whole-sample tumor bedMethyl
    (`data/<sample>/methylation/tumor/modkit_pileup/<sample>.bed.gz` or `<sample>_combined.bed.gz`; never `_hp1`, `_hp2`
@@ -31,7 +32,7 @@ Cirro (S6 vs S1, run d1e6e3b2, 2026-11-30). Design: `docs/superpowers/specs/2026
 
 - Launched with **Phased methylation pileup** ticked and **Skip DMR calling** not ticked (or with `--modkit_args` including 5hmC): lrsomatic adds 5hmC to the pileup only then. `modkit dmr pair` rejects
   rows with other modifications, and SUP basecalls also call 5hmC. The pipeline stops with a clear message otherwise.
-- Launched with the lrsomatic-dev test process. 1.0 runs only request 5mC.
+- Launched with the lrsomatic-dev or the lrsomatic 1.2.0 test process. Runs of the 1.0 process only request 5mC.
 - The samples belong to the same patient. **This is not checked**: the registered `patient` metadata is linked to the
   input BAM datasets, not to lrsomatic's output datasets, so this process cannot see it.
 
@@ -55,6 +56,8 @@ With the earlier commit `8eb8226` (run b0de5f81):
 ## Not verified
 
 - More than one comparison in one run on Cirro (an nf-test covers two).
+- Source datasets of the lrsomatic 1.2.0 process. That parent is listed in this folder; the Cirro record gets it only
+  through `update_custom_process` (below).
 
 ## Registering and updating (each step needs the user's approval)
 
@@ -68,8 +71,8 @@ The process is registered, so a change needs the pushes below and then the Cirro
   `CirroApi().processes.update_custom_process(pid, build_request(PROJECT_ID, "community/timepoint-dmr/0.1"))`
   (`build_request` is in `docs/registration/register_lrsomatic.py`), then sync. Read `processes.get(pid).pipeline_code`
   back: the update call raises on HTTP 400, 403 and 404 only. After a run, `PW_WORKFLOW_VERSION` in its log is the
-  commit that ran. The entry point, Nextflow version and file mapping rules are stored in the same process record, so
-  expect the same for them (not tried).
+  commit that ran. The parent processes, entry point, Nextflow version and file mapping rules are stored in the same
+  process record, so expect the same for them (not tried).
 
 First registration:
 
@@ -85,8 +88,8 @@ git -C /net/bmc-lab3/data/bcc/yannvrb/GBM_TeamLab/Cirro_LRsomatic/lrsomatic-fork
 git push origin master:main        # in this repository
 ```
 
-`community/lrsomatic-dev/0.1` (the parent process) must be registered, and its pinned fork branch `cirro-dev` pushed
-(`git push yannvrb cirro-dev` in the fork), before this one.
+Both parent processes (`community/lrsomatic-dev/0.1` and `community/lrsomatic/1.2.0`) must be registered before this
+one lists them, each with its pinned fork branch (`cirro-dev` and `cirro-1.2.0`) published first.
 
 ## Tests
 

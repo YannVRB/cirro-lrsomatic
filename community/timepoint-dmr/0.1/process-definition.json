@@ -1,7 +1,8 @@
 {
   "id": "process-intgenomicslab-timepoint-dmr-dev-test",
   "parentProcessIds": [
-    "process-intgenomicslab-lrsomatic-dev-test"
+    "process-intgenomicslab-lrsomatic-dev-test",
+    "process-intgenomicslab-lrsomatic-1-2-0"
   ],
   "childProcessIds": [],
   "dataType": "Genomic Variants (VCF)",
