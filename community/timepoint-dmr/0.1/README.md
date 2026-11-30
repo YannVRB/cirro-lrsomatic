@@ -4,8 +4,10 @@ Differentially methylated regions (DMRs) of each tumor against a baseline tumor 
 S4 vs S1 and S6 vs S1. Process id `process-intgenomicslab-timepoint-dmr-dev-test`, a child of
 `process-intgenomicslab-lrsomatic-dev-test` (`community/lrsomatic-dev/0.1`).
 
-Status: **prepared, not registered, not run.** Nothing here has been tested on Cirro. Design:
-`docs/superpowers/specs/2026-11-25-timepoint-dmr-design.md`; plan: `docs/superpowers/plans/2026-11-25-timepoint-dmr.md`.
+Status: **TEST process, registered in BTC-GBM-Development.** One comparison has run on Cirro (S6 vs S1, run b0de5f81,
+2026-11-29, fork commit `8eb8226`). The pinned commit `432dfa8`, which swaps the two modkit inputs, has not run on
+Cirro yet. Design: `docs/superpowers/specs/2026-11-25-timepoint-dmr-design.md`; plan:
+`docs/superpowers/plans/2026-11-25-timepoint-dmr.md`.
 
 ## How it works
 
@@ -16,9 +18,13 @@ Status: **prepared, not registered, not run.** Nothing here has been tested on C
    or anything under `normal/`) and writes `config/comparisons.csv`: one row per sample other than the baseline,
    `comparison,treatment_name,treatment_bed,control_name,control_bed`, with the later sample as treatment.
 3. `timepoint_dmr.nf` (in the lrsomatic fork) runs the dev branch's DMR modules on each row: it checks the pileup for
-   5hmC, indexes both files, keeps the CpG islands covered in both, runs `modkit dmr pair` (treatment `-a`, baseline
-   `-b`) and adds the nearest gene.
+   5hmC, indexes both files, keeps the CpG islands covered in both, runs `modkit dmr pair` (baseline `-a`, later
+   sample `-b`) and adds the nearest gene.
 4. Output per comparison: `data/<sample>_vs_<baseline>/dmr/<sample>_vs_<baseline>.nearestGene.bed` and a `.log`.
+   The BED has no header. Columns 7-8 (counts, total) and 11 (percent per code) are the **baseline**; 9-10 and 12 are
+   the **later sample**; 13 and 14 are their fractions modified (5mC and 5hmC together); column 15, the effect size, is
+   later minus baseline, so **positive means more methylation at the later timepoint**. Output made with fork commit
+   `8eb8226` or earlier (run b0de5f81) has the two samples, and so the sign, the other way round.
 
 ## What must be true of the source runs
 
@@ -28,17 +34,23 @@ Status: **prepared, not registered, not run.** Nothing here has been tested on C
 - The samples belong to the same patient. **This is not checked**: the registered `patient` metadata is linked to the
   input BAM datasets, not to lrsomatic's output datasets, so this process cannot see it.
 
-## Not verified (check in this order)
+## Verified on Cirro (run b0de5f81, fork commit `8eb8226`)
 
-1. That a Cirro child process sees the pileup files and their paths in its preprocess step, and that the parent's output
-   rules (`community/lrsomatic-dev/0.1/process-definition.json`) are what exposes them.
-2. That Cirro accepts the entry point `timepoint_dmr.nf` (not `main.nf`). Fallback: a new repository with the modules copied in.
-3. That Nextflow 26.04.6 runs on Cirro at all.
-4. The modkit direction convention (positive difference = more methylated in the later sample), and that `modkit dmr pair`
-   works on the whole-sample pileup once 5hmC is included.
-5. How the fasta and fai are staged on Cirro (the workflow reads the fasta from the iGenomes S3 bucket and indexes it).
+- The preprocess step sees the parent runs' pileups and their paths through `ds.input_files()` (`ds.files` did not list
+  them, run 537920f0).
+- Cirro accepts the entry point `timepoint_dmr.nf`, on Nextflow 26.04.6.
+- The fasta is read from the iGenomes S3 bucket and indexed in the run.
+- `modkit dmr pair` works on the whole-sample pileups with 5hmC.
 
-## Registering (needs the user's approval; not done)
+## Not verified
+
+- The current pin on Cirro (the input order is covered by an nf-test only).
+- More than one comparison in one run on Cirro (an nf-test covers two).
+
+## Registering and updating (each step needs the user's approval)
+
+The process is registered, so a change only needs the pushes below and then a re-sync with the Cirro SDK:
+`CirroApi().processes.sync_custom_process("process-intgenomicslab-timepoint-dmr-dev-test")`. First registration:
 
 ```
 python -u docs/registration/register_lrsomatic.py --project PROJECT_ID --folder community/timepoint-dmr/0.1            # dry run
@@ -59,7 +71,7 @@ git push origin master:main        # in this repository
 
 - Config repo: `python -m pytest tests -q` (preprocess logic, process folder, output rules).
 - Fork, `modules/local/dmr/check_modifications/tests/check_modifications.test.sh`: plain bash, four pileup cases.
-- Fork, `subworkflows/local/timepoint_dmr/tests/main.nf.test`: three nf-tests that run the real chain on the public
+- Fork, `subworkflows/local/timepoint_dmr/tests/main.nf.test`: four nf-tests that run the real chain on the public
   nanopore BAM (containers), on a compute node (never the login node), with Nextflow 26.04.6, Java 21,
   Singularity 3.10.4 and **nf-test 0.9.5** (0.9.0 generates `MODULE(*input)`, which Nextflow 26's parser rejects). The
   runner used was `Cirro_LRsomatic/run_nftest.sh <test> --profile test,singularity` under

@@ -68,6 +68,17 @@ def test_definition():
         assert version_tuple(d["code"]["executorVersion"]) >= version_tuple(required.group(1))
 
 
+def test_pinned_fork_gives_modkit_the_baseline_first():
+    # modkit dmr pair reports effect_size = b - a; the baseline must be -a so that positive means a gain at the
+    # later timepoint (run b0de5f81, pinned at 8eb8226, had them the other way round)
+    sha = load("process-definition.json")["code"]["version"]
+    shown = subprocess.run(["git", "-C", str(FORK), "show", f"{sha}:subworkflows/local/timepoint_dmr/main.nf"],
+                           capture_output=True, text=True)
+    if shown.returncode != 0:
+        pytest.skip(f"{sha} is not in the fork checkout {FORK}")
+    assert re.search(r"MODKIT_DMR \(\s*modkit_dmr_input\.control,\s*modkit_dmr_input\.treatment,", shown.stdout)
+
+
 def test_every_dataset_param_path_resolves_to_a_form_property():
     mapping, form = load("process-input.json"), load("process-form.json")
     paths = {k: v[len(PARAM_PREFIX):] for k, v in mapping.items() if isinstance(v, str) and v.startswith(PARAM_PREFIX)}

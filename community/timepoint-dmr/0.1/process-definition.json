@@ -14,7 +14,7 @@
     "repository": "GITHUBPUBLIC",
     "script": "timepoint_dmr.nf",
     "uri": "yannvrb/lrsomatic",
-    "version": "8eb822669d309dbd7861ed69a1fb4eb49006d4fe",
+    "version": "432dfa84af388b528f4d37a50c9ced0f9ec7fcbf",
     "executorVersion": "26.04.6"
   },
   "allowMultipleSources": true,
