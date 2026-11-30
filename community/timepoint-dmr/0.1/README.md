@@ -4,9 +4,8 @@ Differentially methylated regions (DMRs) of each tumor against a baseline tumor 
 S4 vs S1 and S6 vs S1. Process id `process-intgenomicslab-timepoint-dmr-dev-test`, a child of
 `process-intgenomicslab-lrsomatic-dev-test` (`community/lrsomatic-dev/0.1`).
 
-Status: **TEST process, registered in BTC-GBM-Development.** One comparison has run on Cirro (S6 vs S1, run b0de5f81,
-2026-11-29, fork commit `8eb8226`). The pinned commit `432dfa8`, which swaps the two modkit inputs, has not run on
-Cirro yet. Design: `docs/superpowers/specs/2026-11-25-timepoint-dmr-design.md`; plan:
+Status: **TEST process, registered in BTC-GBM-Development.** The pinned fork commit `432dfa8` has run one comparison on
+Cirro (S6 vs S1, run d1e6e3b2, 2026-11-30). Design: `docs/superpowers/specs/2026-11-25-timepoint-dmr-design.md`; plan:
 `docs/superpowers/plans/2026-11-25-timepoint-dmr.md`.
 
 ## How it works
@@ -23,8 +22,10 @@ Cirro yet. Design: `docs/superpowers/specs/2026-11-25-timepoint-dmr-design.md`; 
 4. Output per comparison: `data/<sample>_vs_<baseline>/dmr/<sample>_vs_<baseline>.nearestGene.bed` and a `.log`.
    The BED has no header. Columns 7-8 (counts, total) and 11 (percent per code) are the **baseline**; 9-10 and 12 are
    the **later sample**; 13 and 14 are their fractions modified (5mC and 5hmC together); column 15, the effect size, is
-   later minus baseline, so **positive means more methylation at the later timepoint**. Output made with fork commit
-   `8eb8226` or earlier (run b0de5f81) has the two samples, and so the sign, the other way round.
+   later minus baseline, so **positive means more methylation at the later timepoint**. Column 16, Cohen's h, has the
+   same sign as column 15. Columns 17-18, its low and high bounds, **do not carry the sign**: they bracket the size of h
+   (low <= |h| <= high). Output made with fork commit `8eb8226` or earlier (runs b0de5f81 and c2714e50) has the two
+   samples, and so the sign of columns 15 and 16, the other way round.
 
 ## What must be true of the source runs
 
@@ -34,7 +35,16 @@ Cirro yet. Design: `docs/superpowers/specs/2026-11-25-timepoint-dmr-design.md`; 
 - The samples belong to the same patient. **This is not checked**: the registered `patient` metadata is linked to the
   input BAM datasets, not to lrsomatic's output datasets, so this process cannot see it.
 
-## Verified on Cirro (run b0de5f81, fork commit `8eb8226`)
+## Verified on Cirro
+
+With the pinned commit `432dfa8` (run d1e6e3b2, 27,988 CpG islands):
+
+- The baseline is sample `a` and the later sample is `b`: 200 chr1 islands recounted from the two source pileups match
+  columns 7-10 exactly.
+- Column 15 is column 14 minus column 13 in every row (within rounding). Columns 15 and 16 are the exact negatives of
+  the b0de5f81 values, and columns 17-18 are unchanged.
+
+With the earlier commit `8eb8226` (run b0de5f81):
 
 - The preprocess step sees the parent runs' pileups and their paths through `ds.input_files()` (`ds.files` did not list
   them, run 537920f0).
@@ -44,13 +54,24 @@ Cirro yet. Design: `docs/superpowers/specs/2026-11-25-timepoint-dmr-design.md`; 
 
 ## Not verified
 
-- The current pin on Cirro (the input order is covered by an nf-test only).
 - More than one comparison in one run on Cirro (an nf-test covers two).
 
 ## Registering and updating (each step needs the user's approval)
 
-The process is registered, so a change only needs the pushes below and then a re-sync with the Cirro SDK:
-`CirroApi().processes.sync_custom_process("process-intgenomicslab-timepoint-dmr-dev-test")`. First registration:
+The process is registered, so a change needs the pushes below and then the Cirro SDK, with
+`pid = "process-intgenomicslab-timepoint-dmr-dev-test"`:
+
+- Files that a sync reads from this folder (for example `preprocess.py` or `process-compute.config`):
+  `CirroApi().processes.sync_custom_process(pid)`.
+- A new pinned fork commit in `process-definition.json`: **a sync does not apply it**, even though it reports
+  `SUCCESSFUL` with the new config commit (run c2714e50 ran the old pin). Call
+  `CirroApi().processes.update_custom_process(pid, build_request(PROJECT_ID, "community/timepoint-dmr/0.1"))`
+  (`build_request` is in `docs/registration/register_lrsomatic.py`), then sync. Read `processes.get(pid).pipeline_code`
+  back: the update call raises on HTTP 400, 403 and 404 only. After a run, `PW_WORKFLOW_VERSION` in its log is the
+  commit that ran. The entry point, Nextflow version and file mapping rules are stored in the same process record, so
+  expect the same for them (not tried).
+
+First registration:
 
 ```
 python -u docs/registration/register_lrsomatic.py --project PROJECT_ID --folder community/timepoint-dmr/0.1            # dry run
