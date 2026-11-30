@@ -5,8 +5,9 @@ S4 vs S1 and S6 vs S1. Process id `process-intgenomicslab-timepoint-dmr-dev-test
 `process-intgenomicslab-lrsomatic-dev-test` (`community/lrsomatic-dev/0.1`) and of
 `process-intgenomicslab-lrsomatic-1-2-0` (`community/lrsomatic/1.2.0`).
 
-Status: **TEST process, registered in BTC-GBM-Development.** The pinned fork commit `432dfa8` has run one comparison on
-Cirro (S6 vs S1, run d1e6e3b2, 2026-11-30). Design: `docs/superpowers/specs/2026-11-25-timepoint-dmr-design.md`; plan:
+Status: **TEST process, registered in BTC-GBM-Development.** The pinned fork commit `432dfa8` has run the same
+comparison (S6 vs S1) twice on Cirro on 2026-11-30: from two dev-test results (run d1e6e3b2) and with the S1 result of
+the lrsomatic 1.2.0 process (run bbd71250). Design: `docs/superpowers/specs/2026-11-25-timepoint-dmr-design.md`; plan:
 `docs/superpowers/plans/2026-11-25-timepoint-dmr.md`.
 
 ## How it works
@@ -44,6 +45,10 @@ With the pinned commit `432dfa8` (run d1e6e3b2, 27,988 CpG islands):
   columns 7-10 exactly.
 - Column 15 is column 14 minus column 13 in every row (within rounding). Columns 15 and 16 are the exact negatives of
   the b0de5f81 values, and columns 17-18 are unchanged.
+- Both parents' results are accepted in one run (run bbd71250: baseline from the 1.2.0 run 6f25f783, later sample from
+  the dev-test run 31861070). The BED is byte-identical to that of d1e6e3b2, and 200 chr1 islands recounted from the two
+  source pileups match the baseline columns and the later-sample columns exactly. 6f25f783 had reused its pileup from
+  the dev-test run edb1f3f9, so identical output was expected.
 
 With the earlier commit `8eb8226` (run b0de5f81):
 
@@ -56,8 +61,6 @@ With the earlier commit `8eb8226` (run b0de5f81):
 ## Not verified
 
 - More than one comparison in one run on Cirro (an nf-test covers two).
-- Source datasets of the lrsomatic 1.2.0 process. That parent is listed in this folder; the Cirro record gets it only
-  through `update_custom_process` (below).
 
 ## Registering and updating (each step needs the user's approval)
 
@@ -72,7 +75,7 @@ The process is registered, so a change needs the pushes below and then the Cirro
   (`build_request` is in `docs/registration/register_lrsomatic.py`), then sync. Read `processes.get(pid).pipeline_code`
   back: the update call raises on HTTP 400, 403 and 404 only. After a run, `PW_WORKFLOW_VERSION` in its log is the
   commit that ran. The parent processes, entry point, Nextflow version and file mapping rules are stored in the same
-  process record, so expect the same for them (not tried).
+  process record: adding a parent worked this way on 2026-11-30; expect the same for the others (not tried).
 
 First registration:
 

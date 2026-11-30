@@ -3,7 +3,8 @@
 The released `1.2.0` of IntGenomicsLab/lrsomatic on Cirro, next to `community/lrsomatic/1.0` and
 `community/lrsomatic-dev/0.1`, which are left alone. Process id `process-intgenomicslab-lrsomatic-1-2-0`.
 
-Status: **TEST process, not yet registered, not run on Cirro.** Design:
+Status: **TEST process, registered in BTC-GBM-Development; one validation run passed on 2026-11-30** (run 6f25f783, a
+resume that computed 3 of its 79 tasks; see "Verified on Cirro"). Design:
 `docs/superpowers/specs/2026-11-30-lrsomatic-1.2.0-design.md`; plan:
 `docs/superpowers/plans/2026-11-30-lrsomatic-1.2.0.md`.
 
@@ -41,14 +42,41 @@ three commits:
 - The dev-test README's notes on the phased methylation pileup for DMR, run-time downloads, unmeasured resources and
   optional steps that ignore their own failures apply here too.
 
-## Registering (needs approval, not done)
+## Verified on Cirro
 
-```
-python -u docs/registration/register_lrsomatic.py --project PROJECT_ID --folder community/lrsomatic/1.2.0            # dry run
-python -u docs/registration/register_lrsomatic.py --project PROJECT_ID --folder community/lrsomatic/1.2.0 --create   # register and sync
-```
+Registration (2026-11-30): synced at config commit `6afa9f7`; the record read back with the pin `d2c6ac8`, `main.nf`,
+Nextflow 26.04.6, the two ingest parents, BTC-GBM-Development only, not tenant-wide.
 
-The sync reads the pipeline and these files from GitHub, so the fork branch `cirro-1.2.0` and this repository's `main`
-must be published there first (the user does this; the exact commands are in the plan, Task 5).
+Run 6f25f783 (2026-11-30): the P4 first-timepoint tumor/normal pair, with the inputs and parameters of dev-test run
+edb1f3f9 plus the HMF annotation on, resumed from edb1f3f9.
 
-A later change of the pinned commit needs `update_custom_process`, not only a sync (see the timepoint DMR README).
+- Completed about 20 minutes after launch; `PW_WORKFLOW_VERSION` was the pin.
+- 79 tasks, all exit 0: 76 taken from edb1f3f9's cache (alignment included), 3 computed (`HMF_BUNDLE`,
+  `LRSOMATICREPORT` with report 2.3.0, `MULTIQC`).
+- The tumor report has an "HMF driver annotation" section; the report of edb1f3f9 has none.
+- Padfoot and ReConPlot were skipped, as described above.
+- Timepoint DMR accepts its results (run bbd71250, see `community/timepoint-dmr/0.1/README.md`).
+- Resuming across processes worked. Resume only from a run launched with the task cache on: an earlier resume from a
+  run with the cache disabled (edb1f3f9 from 6a568a0c) reused only 3 tasks.
+
+## Not verified
+
+- The 76 reused tasks have not been run by this pin on Cirro (their module code is the same as at the dev-test pin).
+  No run of this process without a resume exists.
+- A CoRAL failure on Cirro with this pin (stub tests only).
+- Whether the findings in the HMF driver annotation are right: only the presence of the section was checked.
+- A run with "Skip HMF driver annotation" ticked, and the form in the web page.
+- Tumor-only samples.
+
+## Registering and updating (each step needs the user's approval)
+
+The process is registered, so a change needs this repository's `main` (and, for a new pin, the fork branch) published on
+GitHub, then the Cirro SDK, with `pid = "process-intgenomicslab-lrsomatic-1-2-0"`:
+
+- Files that a sync reads from this folder (form, input mapping, preprocess, compute config):
+  `CirroApi().processes.sync_custom_process(pid)`.
+- A new pinned fork commit or other fields of `process-definition.json`: `update_custom_process`, then sync, then read
+  the record back (see the timepoint DMR README). A sync alone does not apply a new pin.
+
+First registration was
+`python -u docs/registration/register_lrsomatic.py --project PROJECT_ID --folder community/lrsomatic/1.2.0 --create`.
