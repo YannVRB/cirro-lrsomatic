@@ -114,7 +114,7 @@
           "skip_report_hmf": {
             "type": "boolean",
             "title": "Skip HMF driver annotation",
-            "description": "Leave the HMF driver annotation out of the report. When it is on, the run downloads a bundle of about 5 MB from raw.githubusercontent.com.",
+            "description": "Tick to leave the HMF driver annotation out of the report. Unless ticked, the report includes it and the run downloads a bundle of about 5 MB from raw.githubusercontent.com; if that download fails, the run fails.",
             "default": false
           }
         }
