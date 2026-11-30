@@ -1,0 +1,112 @@
+{
+  "id": "process-intgenomicslab-lrsomatic-1-2-0",
+  "parentProcessIds": [
+    "ingest_aligned_bam",
+    "ingest_unaligned_bam"
+  ],
+  "childProcessIds": [],
+  "dataType": "Genomic Variants (VCF)",
+  "name": "Somatic Variant Calling for Long Reads (LRsomatic 1.2.0, test)",
+  "desc": "TEST: lrsomatic 1.2.0 with CoRAL, AmpliconClassifier (BFBArchitect), haplotype DMR and HMF driver annotation; tumor/normal long-read BAMs",
+  "executor": "NEXTFLOW",
+  "category": "DNA Sequencing",
+  "documentationUrl": "https://<DOCS_SITE>/pipelines/catalog-dna-sequencing/#somatic-variant-calling-for-long-reads-lrsomatic",
+  "code": {
+    "repository": "GITHUBPUBLIC",
+    "script": "main.nf",
+    "uri": "yannvrb/lrsomatic",
+    "version": "d2c6ac81180f26e02f76c80c6dd12a2585fa34df",
+    "executorVersion": "26.04.6"
+  },
+  "allowMultipleSources": true,
+  "usesSampleSheet": true,
+  "fileMappingRules": [
+    {
+      "description": "Somatic small variants (phased)",
+      "min": 0,
+      "fileNamePatterns": [
+        {
+          "exampleName": "sampleName/variants/phased/somatic_smallvariants.vcf.gz",
+          "description": "VCF",
+          "sampleMatchingPattern": "(?P<sampleName>[^/]+)/variants/phased/somatic_smallvariants\\.vcf\\.gz$"
+        },
+        {
+          "exampleName": "sampleName/variants/phased/somatic_smallvariants.vcf.gz.tbi",
+          "description": "VCF index",
+          "sampleMatchingPattern": "(?P<sampleName>[^/]+)/variants/phased/somatic_smallvariants\\.vcf\\.gz\\.tbi$"
+        }
+      ]
+    },
+    {
+      "description": "Somatic small variants annotated with VEP",
+      "min": 0,
+      "fileNamePatterns": [
+        {
+          "exampleName": "sampleName/vep/somatic/sampleName_SOMATIC_VEP.vcf.gz",
+          "description": "VEP-annotated VCF",
+          "sampleMatchingPattern": "(?P<sampleName>[^/]+)/vep/somatic/[^/]+_SOMATIC_VEP\\.vcf\\.gz$"
+        },
+        {
+          "exampleName": "sampleName/vep/somatic/sampleName_SOMATIC_VEP.vcf.gz.tbi",
+          "description": "VEP-annotated VCF index",
+          "sampleMatchingPattern": "(?P<sampleName>[^/]+)/vep/somatic/[^/]+_SOMATIC_VEP\\.vcf\\.gz\\.tbi$"
+        }
+      ]
+    },
+    {
+      "description": "Per-sample report",
+      "min": 0,
+      "fileNamePatterns": [
+        {
+          "exampleName": "sampleName/report/sampleName_report.html",
+          "description": "HTML report",
+          "sampleMatchingPattern": "(?P<sampleName>[^/]+)/report/[^/]+_report\\.html$"
+        }
+      ]
+    },
+    {
+      "description": "Amplicon (ecDNA/BFB) classification",
+      "min": 0,
+      "fileNamePatterns": [
+        {
+          "exampleName": "sampleName/ecdna/amplicon_classifier/sampleName_amplicon_classification_profiles.tsv",
+          "description": "Amplicon classification profiles",
+          "sampleMatchingPattern": "(?P<sampleName>[^/]+)/ecdna/amplicon_classifier/[^/]+_amplicon_classification_profiles\\.tsv$"
+        }
+      ]
+    },
+    {
+      "description": "Haplotype differential methylation regions",
+      "min": 0,
+      "fileNamePatterns": [
+        {
+          "exampleName": "sampleName/methylation/tumor/dmr/sampleName.nearestGene.bed",
+          "description": "DMR calls with nearest gene",
+          "sampleMatchingPattern": "(?P<sampleName>[^/]+)/methylation/(?:tumor|normal)/dmr/[^/]+\\.nearestGene\\.bed$"
+        }
+      ]
+    },
+    {
+      "description": "Tumor methylation pileup (bedMethyl)",
+      "min": 0,
+      "fileNamePatterns": [
+        {
+          "exampleName": "sampleName/methylation/tumor/modkit_pileup/sampleName.bed.gz",
+          "description": "Tumor bedMethyl (whole sample, with Phased methylation pileup also the _hp1, _hp2 and _combined files)",
+          "sampleMatchingPattern": "(?P<sampleName>[^/]+)/methylation/tumor/modkit_pileup/[^/]+\\.bed\\.gz$"
+        }
+      ]
+    }
+  ],
+  "computeDefaults": [
+    {
+      "executor": "NEXTFLOW",
+      "json": "s3://<RESOURCES_BUCKET>/<PROCESS_DIRECTORY>/process-compute.config",
+      "name": "Default"
+    }
+  ],
+  "paramMapJson": "s3://<RESOURCES_BUCKET>/<PROCESS_DIRECTORY>/process-input.json",
+  "preProcessScript": "s3://<RESOURCES_BUCKET>/<PROCESS_DIRECTORY>/preprocess.py",
+  "formJson": "s3://<RESOURCES_BUCKET>/<PROCESS_DIRECTORY>/process-form.json",
+  "webOptimizationJson": "s3://<RESOURCES_BUCKET>/<PROCESS_DIRECTORY>/process-output.json"
+}
