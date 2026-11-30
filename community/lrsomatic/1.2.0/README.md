@@ -36,9 +36,10 @@ three commits:
   If the download fails, the whole run fails, not only the report. "Skip HMF driver annotation" turns it off.
 - **Padfoot, ReConPlot and ShatterSeek are still skipped on Cirro:** the pipeline runs them only when
   `workflow.containerEngine` is set, and the `docker.enabled` line in the compute config does not set it.
-- **The same crash pattern as the CoRAL one remains elsewhere** (SigProfiler matrices and ASCAT `segments_raw` in
-  `workflows/lrsomatic.nf`, SAVANA `somatic_vcf` in `subworkflows/local/paired/paired_savana.nf`). From reading the
-  code, each would crash a run in which that output was missing for every sample. Not seen, not tested.
+- **Only the CoRAL warnings had this crash.** The pipeline's other `remainder: true` joins keep a value next to the
+  sample metadata, and Nextflow fills a missing side with `null`. `-stub` runs of upstream `dev` (`dbccb9f`) completed
+  with the DBS78 matrix or ASCAT's `segments_raw` missing from every sample, and with the SAVANA somatic VCF missing
+  from every paired sample. An earlier version of this README wrongly said those would crash.
 - The dev-test README's notes on the phased methylation pileup for DMR, run-time downloads, unmeasured resources and
   optional steps that ignore their own failures apply here too.
 
