@@ -155,9 +155,9 @@ def test_compute_config_is_minimal_and_safe():
     assert len(strategy) == 1 and "task.exitStatus" in strategy[0] and "Integer.MAX_VALUE" in strategy[0]
     assert re.findall(r"maxRetries\s*=\s*(\d+)", code) == ["2"]
     assert re.search(r"withName:\s*'\.\*'\s*\{\s*queue\s*=\s*env\('PW_ONDEMAND_JOB_QUEUE'\)", code)
-    # dev's own sizing is kept: the only size set here is CORAL_RECONSTRUCT's memory (next test)
+    # dev's own sizing is kept: the only sizes set here are the three overrides tested below
     sizes = re.findall(r"\b(cpus|memory|time)\s*=", code.replace("resourceLimits", ""))
-    assert sizes == ["memory"]
+    assert sorted(sizes) == ["memory", "memory", "time"]
 
 
 def test_compute_config_gives_coral_reconstruct_more_memory_than_its_label():
@@ -167,6 +167,22 @@ def test_compute_config_gives_coral_reconstruct_more_memory_than_its_label():
     match = re.search(r"withName:\s*'(\.\*:CORAL_RECONSTRUCT)'\s*\{\s*memory\s*=\s*\{\s*(\d+)\.GB\s*\*\s*task\.attempt\s*\}", code)
     assert match, "no CORAL_RECONSTRUCT memory override"
     assert 108 < int(match.group(2)) and int(match.group(2)) * 3 <= 488
+
+
+def test_compute_config_gives_longphase_haplotag_a_longer_time_limit():
+    # Run 31861070 (S6): both LONGPHASE_HAPLOTAG tasks hit the label's 8 h limit (exit 143); S1 needed up to 6.4 h
+    match = re.search(
+        r"withName:\s*'\.\*:LONGPHASE_HAPLOTAG'\s*\{\s*time\s*=\s*\{\s*(\d+)\.h\s*\*\s*task\.attempt\s*\}", _config_code())
+    assert match, "no LONGPHASE_HAPLOTAG time override"
+    assert int(match.group(1)) == 24 and int(match.group(1)) * 3 <= 240
+
+
+def test_compute_config_gives_savana_run_headroom_over_its_measured_peak():
+    # Peak RSS was 111 GiB on S1 and 134 GiB on S6 (run 31861070) against dev's 128 GB x attempt
+    match = re.search(
+        r"withName:\s*'\.\*:SAVANA_RUN'\s*\{\s*memory\s*=\s*\{\s*(\d+)\.GB\s*\*\s*task\.attempt\s*\}", _config_code())
+    assert match, "no SAVANA_RUN memory override"
+    assert int(match.group(1)) == 192 and int(match.group(1)) * 2 <= 488
 
 
 def test_compute_config_turns_copy_attributes_off():
